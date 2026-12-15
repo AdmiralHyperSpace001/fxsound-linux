@@ -51,3 +51,15 @@ jobs:
           $replay = Join-Path $env:RUNNER_TEMP "fxsound-fixtures-replay"
           python tools/reference/fixtures.py generate $renderer $env:FXSOUND_UPSTREAM $fixtures --build $env:FXSOUND_REFERENCE_BUILD
           python tools/reference/fixtures.py replay $renderer $fixtures $replay
+      - name: Generate the synthetic fixtures for Linux comparison
+        shell: pwsh
+        run: |
+          python tools/reference/fixtures.py generate "tools/reference/build/fxsound-reference.exe" `
+            $env:FXSOUND_UPSTREAM (Join-Path $env:RUNNER_TEMP "fxsound-synthetic-fixtures") `
+            --build $env:FXSOUND_REFERENCE_BUILD --synthetic-only
+      - name: Upload synthetic Windows reference fixtures
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-dsp-synthetic-reference
+          path: ${{ runner.temp }}/fxsound-synthetic-fixtures
+          if-no-files-found: error

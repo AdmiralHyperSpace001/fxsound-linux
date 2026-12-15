@@ -43,7 +43,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def case_matrix():
+def case_matrix(preset_numbers):
     yield ("bypass", "music", BASE_BLOCK, ["bypass"])
     yield ("silence", "silence", 128, ["effects", *(["5"] * 5)])
     yield ("impulse", "impulse", 511, ["effects", *(["5"] * 5)])
@@ -54,7 +54,7 @@ def case_matrix():
             values = ["0"] * len(EFFECT_NAMES)
             values[index] = amount
             yield (f"{effect}-{amount}", "music", BASE_BLOCK, ["effects", *values])
-    for number in PRESET_NUMBERS:
+    for number in preset_numbers:
         yield (f"preset-{number}", "music", BASE_BLOCK, ["preset", f"presets/{number}.fac"])
 
 
@@ -75,7 +75,7 @@ def render_case(renderer, fixtures, outputs, case):
     return destination
 
 
-def make_corpus(renderer, upstream, destination, build):
+def make_corpus(renderer, upstream, destination, build, preset_numbers):
     revision = subprocess.check_output(
         ["git", "-C", upstream, "rev-parse", "HEAD"], text=True, timeout=10
     ).strip()
@@ -91,7 +91,7 @@ def make_corpus(renderer, upstream, destination, build):
     destination.mkdir()
     for folder in ("inputs", "presets", "outputs"):
         (destination / folder).mkdir()
-    for number in PRESET_NUMBERS:
+    for number in preset_numbers:
         preset = upstream / "bin" / "x64" / "Factsoft" / f"{number}.fac"
         (destination / "presets" / preset.name).write_bytes(preset.read_bytes())
 
@@ -99,7 +99,7 @@ def make_corpus(renderer, upstream, destination, build):
     for rate in SAMPLE_RATES:
         for signal in ("impulse", "music", "silence"):
             write_signal(destination / "inputs" / f"{rate}-{signal}.f32", rate, signal)
-        for name, signal, block, settings in case_matrix():
+        for name, signal, block, settings in case_matrix(preset_numbers):
             case = {
                 "rate": rate, "block_frames": block, "settings": settings,
                 "input": f"inputs/{rate}-{signal}.f32", "output": f"{rate}-{name}.f32",
@@ -165,6 +165,7 @@ def main():
     generate.add_argument("upstream", type=Path)
     generate.add_argument("destination", type=Path)
     generate.add_argument("--build", required=True, help="Record toolset, SDK and build configuration")
+    generate.add_argument("--synthetic-only", action="store_true", help="Omit factory presets")
     verify = commands.add_parser("replay")
     verify.add_argument("renderer", type=Path)
     verify.add_argument("fixtures", type=Path)
@@ -175,7 +176,8 @@ def main():
     try:
         if args.command == "generate":
             make_corpus(args.renderer.resolve(), args.upstream.resolve(),
-                        args.destination.resolve(), args.build)
+                        args.destination.resolve(), args.build,
+                        () if args.synthetic_only else PRESET_NUMBERS)
         else:
             if not math.isfinite(args.peak_limit) or args.peak_limit < 0:
                 raise ValueError("The peak limit must be finite and nonnegative")
