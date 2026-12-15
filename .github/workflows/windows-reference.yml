@@ -1,0 +1,53 @@
+name: Windows DSP reference
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-reference.yml"
+      - "tools/reference/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-reference.yml"
+      - "tools/reference/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-reference:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Check out the pinned upstream app
+        shell: pwsh
+        run: |
+          $upstream = Join-Path $env:RUNNER_TEMP "fxsound-upstream"
+          $revision = (Get-Content tools/reference/upstream-revision.txt -Raw).Trim()
+          if ($revision -notmatch '^[0-9a-f]{40}$') { throw "Invalid upstream revision" }
+          git init $upstream
+          git -C $upstream fetch --depth=1 https://github.com/fxsound2/fxsound-app.git $revision
+          git -C $upstream checkout --detach FETCH_HEAD
+          "FXSOUND_UPSTREAM=$upstream" >> $env:GITHUB_ENV
+      - name: Build the reference renderer
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+          if (-not $msbuild) { throw "MSBuild was not found" }
+          & $msbuild tools/reference/reference.vcxproj /m /p:Configuration=Release /p:Platform=x64 "/p:FxSoundSource=$env:FXSOUND_UPSTREAM"
+          $buildVersion = (Get-Item $msbuild).VersionInfo.ProductVersion
+          "FXSOUND_REFERENCE_BUILD=Windows x64 Release, v143, MSBuild $buildVersion, runner image $env:ImageVersion" >> $env:GITHUB_ENV
+      - name: Generate and replay the corpus
+        shell: pwsh
+        run: |
+          $renderer = "tools/reference/build/fxsound-reference.exe"
+          $fixtures = Join-Path $env:RUNNER_TEMP "fxsound-fixtures"
+          $replay = Join-Path $env:RUNNER_TEMP "fxsound-fixtures-replay"
+          python tools/reference/fixtures.py generate $renderer $env:FXSOUND_UPSTREAM $fixtures --build $env:FXSOUND_REFERENCE_BUILD
+          python tools/reference/fixtures.py replay $renderer $fixtures $replay
