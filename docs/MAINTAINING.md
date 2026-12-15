@@ -2,12 +2,16 @@
 
 ## Set up GitHub
 
-1. Enable GitHub Issues and create the port project board. Use Backlog → Ready → In Progress → In Review → QA → Done. Use milestones for DSP parity, routing, desktop preview, and the first stable release.
-2. Protect `main` through a ruleset. Require a PR and at least one reviewer other than the author, resolution of review threads, and passing checks. Block force pushes and deletion. Register the `Documentation` check after its first GitHub run. Add native build and test gates as they become available. Start with a merge strategy that preserves the reviewed atomic commits. Close issues through linked PRs and remove merged topic branches.
+1. Enable GitHub Issues and create the port project board. Use Backlog → Ready → In Progress → In Review → QA → Done. Use the [release roadmap](ROADMAP.md) and its GitHub milestones to track dates, dependencies and acceptance criteria.
+2. The [Protect main ruleset](https://github.com/AdmiralHyperSpace001/fxsound-linux/rules/29545704) requires an up-to-date PR, the `Documentation` check, one independent approval, and resolved review threads. Approval becomes stale after code changes, and someone other than the last contributor to push must approve the latest reviewable change. GitHub rejects direct pushes, force pushes and branch deletion. Merge commits preserve the reviewed topic-branch commits. The ruleset has no bypass actors. Arrange a second contributor with write access to review PRs authored by the sole maintainer.
 3. Add `.github/CODEOWNERS` using the actual users or teams responsible for DSP, routing, UI, and workflows. Give those owners the required repository access and enable code-owner review after they can receive requests. Publish a private contact for Code of Conduct reports and enable GitHub private vulnerability reporting for security findings.
 4. File the [repository setup issue draft](PROJECT-SETUP-ISSUE.md) and create the first implementation tickets from the port plan. Confirm public status, branding and asset rights before publishing project files. Preserve upstream notices and include the source and build instructions for distributed binaries.
 
 [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) · [Code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
+
+## Extend the required checks
+
+Keep the always-running `Documentation` job required. Add `Native routing` once that workflow has landed on `main` and every PR runs it. The Windows reference and native DSP workflows currently have path filters. Before requiring either of those checks globally, use an always-running aggregate check that verifies relevant jobs and reaches a valid success state for unrelated changes. Close issues through linked PRs and remove merged topic branches.
 
 ## Triage work
 
