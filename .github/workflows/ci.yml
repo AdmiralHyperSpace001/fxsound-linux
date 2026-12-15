@@ -55,3 +55,22 @@ jobs:
               raise SystemExit("\n".join(errors))
           print(f"Checked {len(docs)} Markdown files.")
           PY
+
+  native-routing:
+    name: Native routing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Install PipeWire build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y cmake g++ pkg-config libpipewire-0.3-dev pipewire wireplumber dbus-daemon
+      - name: Build native routing
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+      - name: Verify routing and stereo PCM on an isolated graph
+        run: dbus-run-session -- python3 tests/pipewire_smoke.py build/fxsound-linux-route
