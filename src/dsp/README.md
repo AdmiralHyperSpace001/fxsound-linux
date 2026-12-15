@@ -1,6 +1,6 @@
 # Original DSP kernels on Linux
 
-The headless library compiles the original FxSound 1.2.8.0 Aural Enhancer and Stereo Widener from a pinned Git revision. The build exports the required files to its build directory and applies a compatibility patch there. Changes in the source checkout's working tree have no effect. The patch keeps Windows' 32-bit parameter words on Linux and makes the shared headers usable without the Windows SDK. The effect formulas and default coefficients come from upstream.
+The headless library compiles the original FxSound 1.2.8.0 Play32 stereo playback chain, including the Aural Enhancer, Ambience reverb, Stereo Widener, Bass Boost and Maximizer from a pinned Git revision. The build exports the required files to its build directory and applies compatibility patches there. Changes in the source checkout's working tree have no effect. The patches preserve the 32-bit parameter words and dither arithmetic used by the Windows build. Circular delay reads and writes wrap their offsets before forming pointers on Linux. The effect formulas and default coefficients come from upstream.
 
 ## Build and test
 
@@ -13,4 +13,6 @@ cmake --build build/dsp --parallel
 ctest --test-dir build/dsp --output-on-failure
 ```
 
-The tests check parameter offsets, float in-place processing, Aural block splitting and channel isolation, and Widener gain and bypass at 44.1 and 48 kHz. The kernels run in isolation. Complete Windows/Linux PCM parity requires the rest of the `DfxDsp` pipeline, including effect mapping and the original chain order, EQ, presets, reverb, bass and maximizer.
+The smoke tests exercise the original playback chain at 44.1 and 48 kHz. They check shared parameter offsets, block-split equivalence, stereo isolation, ambience tails, bass gain, maximizer peak behavior, delay tap placement, dither arithmetic, and dry bypass. The Windows CI job builds the pinned, unpatched kernels and uses the same smoke tests. The kernel tests use controlled inputs and settings. The Windows-to-Linux PCM comparison for the full `DfxDsp` wrapper, control mappings, EQ, and preset loading remains separate.
+
+[MSVC C integer constant types](https://learn.microsoft.com/en-us/cpp/c-language/integer-types?view=msvc-170)
