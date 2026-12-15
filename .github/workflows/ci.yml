@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: Documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Check contributor files and local links
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          from urllib.parse import unquote, urlsplit
+
+          required = [
+              "README.md", "CONTRIBUTING.md", "AGENTS.md", "CODE_OF_CONDUCT.md",
+              "CHANGELOG.md", "LICENSE", ".github/pull_request_template.md",
+              ".github/ISSUE_TEMPLATE/bug_report.md",
+              ".github/ISSUE_TEMPLATE/feature_request.md",
+              ".github/ISSUE_TEMPLATE/task.md",
+          ]
+          errors = [
+              f"Missing or empty file: {name}"
+              for name in required
+              if not Path(name).is_file() or not Path(name).stat().st_size
+          ]
+
+          docs = list(Path().glob("*.md"))
+          docs.extend(Path("docs").rglob("*.md"))
+          docs.extend(Path(".github").rglob("*.md"))
+          for doc in docs:
+              body = doc.read_text(encoding="utf-8")
+              for target in re.findall(r"\]\(([^()\s]+)\)", body):
+                  link = urlsplit(target)
+                  if link.scheme or link.netloc or not link.path:
+                      continue
+                  if not (doc.parent / unquote(link.path)).exists():
+                      errors.append(f"{doc}: missing link target {target}")
+
+          if errors:
+              raise SystemExit("\n".join(errors))
+          print(f"Checked {len(docs)} Markdown files.")
+          PY
