@@ -1,0 +1,722 @@
+diff --git a/dsp/ptechDsp/Dly32/Dly832/dly8p32.c b/dsp/ptechDsp/Dly32/Dly832/dly8p32.c
+index 0d7f53174073180be3cb45d6fee961efea6a4a07..2d2e9e6361ade6293752bf280567e0fc67b6ee02 100644
+--- a/dsp/ptechDsp/Dly32/Dly832/dly8p32.c
++++ b/dsp/ptechDsp/Dly32/Dly832/dly8p32.c
+@@ -76 +76 @@ void main(int argc, char *argv[])
+-DSP_FUNC_DEF int DSPS_DLY_INIT(float *fp_params, float *fp_memory, long l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
++DSP_FUNC_DEF int DSPS_DLY_INIT(float *fp_params, float *fp_memory, dfx_dsp_word l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
+@@ -99 +99 @@ DSP_FUNC_DEF int DSPS_DLY_INIT(float *fp_params, float *fp_memory, long l_memsiz
+-	#define LPVAL *(volatile long *) 
++	#define LPVAL *(volatile dfx_dsp_word *)
+@@ -140,8 +140,8 @@ DSP_FUNC_DEF int DSPS_DLY_INIT(float *fp_params, float *fp_memory, long l_memsiz
+-		*(volatile long *)(ELEM0_DELAY) = 1;
+-		*(volatile long *)(ELEM1_DELAY) = 1;
+-		*(volatile long *)(ELEM2_DELAY) = 1;
+-		*(volatile long *)(ELEM3_DELAY) = 1;
+-		*(volatile long *)(ELEM4_DELAY) = 1;
+-		*(volatile long *)(ELEM5_DELAY) = 1;
+-		*(volatile long *)(ELEM6_DELAY) = 1;
+-		*(volatile long *)(ELEM7_DELAY) = 1;
++		*(volatile dfx_dsp_word *)(ELEM0_DELAY) = 1;
++		*(volatile dfx_dsp_word *)(ELEM1_DELAY) = 1;
++		*(volatile dfx_dsp_word *)(ELEM2_DELAY) = 1;
++		*(volatile dfx_dsp_word *)(ELEM3_DELAY) = 1;
++		*(volatile dfx_dsp_word *)(ELEM4_DELAY) = 1;
++		*(volatile dfx_dsp_word *)(ELEM5_DELAY) = 1;
++		*(volatile dfx_dsp_word *)(ELEM6_DELAY) = 1;
++		*(volatile dfx_dsp_word *)(ELEM7_DELAY) = 1;
+@@ -201 +201 @@ DSP_FUNC_DEF int DSPS_DLY_INIT(float *fp_params, float *fp_memory, long l_memsiz
+-				old_delay[j] =  (float)*(volatile long *)(ELEM0_DELAY + j);
++				old_delay[j] =  (float)*(volatile dfx_dsp_word *)(ELEM0_DELAY + j);
+@@ -245 +245,12 @@ DSP_FUNC_DEF int DSPS_DLY_INIT(float *fp_params, float *fp_memory, long l_memsiz
+-DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
++/* Form the tap pointer only after wrapping and checking its offset. */
++static inline float *dlyTap(float *start, const float *cursor, long length, long delay)
++{
++	long offset = (cursor - start) - delay;
++	if (offset < 0)
++		offset += length;
++	if (offset < 0 || offset >= length)
++		offset = 0;
++	return start + offset;
++}
++
++DSP_FUNC_DEF void DSPS_DLY_PROCESS(dfx_dsp_word *lp_data, int l_length,
+@@ -281,2 +291,0 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-	/* For checking for pointers past far end of memory space */
+-	float *delay_end = fp_memory + DSPS_SOFT_MEM_DELAY_LENGTH;
+@@ -305,2 +314,2 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-	long *read_in_buf;
+-	long *read_out_buf;
++	dfx_dsp_word *read_in_buf;
++	dfx_dsp_word *read_out_buf;
+@@ -364 +373 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		  volatile long *delay = (volatile long *)(ELEM0_DELAY);
++		  volatile dfx_dsp_word *delay = (volatile dfx_dsp_word *)(ELEM0_DELAY);
+@@ -389,3 +398 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		rp_MACRO = (float *)(ptr0 - delay_filtered[0] );
+-	 	if( (long)rp_MACRO < (long)delay0_start ) 		
+-			rp_MACRO += line_len; 	
++		rp_MACRO = dlyTap(delay0_start, ptr0, line_len, delay_filtered[0]);
+@@ -398,4 +404,0 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		#ifndef DSP_TARGET
+-	 	if( (long)rp_MACRO >= (long)delay1_start ) 		
+-			rp_MACRO = delay0_start;
+-		#endif
+@@ -407,7 +410 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		rp_MACRO = (float *)(tmp_ptr - delay_filtered[1] );
+-	 	if( (long)rp_MACRO < (long)delay1_start ) 		
+-			rp_MACRO += line_len; 	
+-		#ifndef DSP_TARGET
+-	 	if( (long)rp_MACRO >= (long)delay2_start ) 		
+-			rp_MACRO = delay1_start;
+-		#endif
++		rp_MACRO = dlyTap(delay1_start, tmp_ptr, line_len, delay_filtered[1]);
+@@ -420,7 +417 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		rp_MACRO = (float *)(tmp_ptr - delay_filtered[2] );
+-	 	if( (long)rp_MACRO < (long)delay2_start ) 		
+-			rp_MACRO += line_len; 	
+-		#ifndef DSP_TARGET
+-	 	if( (long)rp_MACRO >= (long)delay3_start ) 		
+-			rp_MACRO = delay2_start;
+-		#endif
++		rp_MACRO = dlyTap(delay2_start, tmp_ptr, line_len, delay_filtered[2]);
+@@ -433,7 +424 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		rp_MACRO = (float *)(tmp_ptr - delay_filtered[3] );
+-	 	if( (long)rp_MACRO < (long)delay3_start ) 		
+-			rp_MACRO += line_len; 	
+-		#ifndef DSP_TARGET
+-	 	if( (long)rp_MACRO >= (long)delay4_start ) 		
+-			rp_MACRO = delay3_start;
+-		#endif
++		rp_MACRO = dlyTap(delay3_start, tmp_ptr, line_len, delay_filtered[3]);
+@@ -446,7 +431 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		rp_MACRO = (float *)(tmp_ptr - delay_filtered[4] );
+-	 	if( (long)rp_MACRO < (long)delay4_start ) 		
+-			rp_MACRO += line_len; 	
+-		#ifndef DSP_TARGET
+-	 	if( (long)rp_MACRO >= (long)delay5_start ) 		
+-			rp_MACRO = delay4_start;
+-		#endif
++		rp_MACRO = dlyTap(delay4_start, tmp_ptr, line_len, delay_filtered[4]);
+@@ -459,7 +438 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		rp_MACRO = (float *)(tmp_ptr - delay_filtered[5] );
+-	 	if( (long)rp_MACRO < (long)delay5_start ) 		
+-			rp_MACRO += line_len; 	
+-		#ifndef DSP_TARGET
+-	 	if( (long)rp_MACRO >= (long)delay6_start ) 		
+-			rp_MACRO = delay5_start;
+-		#endif
++		rp_MACRO = dlyTap(delay5_start, tmp_ptr, line_len, delay_filtered[5]);
+@@ -474,7 +447 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		rp_MACRO = (float *)(tmp_ptr - delay_filtered[6] );
+-	 	if( (long)rp_MACRO < (long)delay6_start ) 		
+-			rp_MACRO += line_len; 	
+-		#ifndef DSP_TARGET
+-	 	if( (long)rp_MACRO >= (long)delay7_start ) 		
+-			rp_MACRO = delay6_start;
+-		#endif
++		rp_MACRO = dlyTap(delay6_start, tmp_ptr, line_len, delay_filtered[6]);
+@@ -487,7 +454 @@ DSP_FUNC_DEF void DSPS_DLY_PROCESS(long *lp_data, int l_length,
+-		rp_MACRO = (float *)(tmp_ptr - delay_filtered[7] );
+-	 	if( (long)rp_MACRO < (long)delay7_start ) 		
+-			rp_MACRO += line_len; 	
+-		#ifndef DSP_TARGET
+-	 	if( (long)rp_MACRO >= (long)delay_end ) 		
+-			rp_MACRO = delay7_start;
+-		#endif
++		rp_MACRO = dlyTap(delay7_start, tmp_ptr, line_len, delay_filtered[7]);
+diff --git a/dsp/ptechDsp/Lex/Lex32/Lex32.c b/dsp/ptechDsp/Lex/Lex32/Lex32.c
+index b1ef6a040f80d8eaf3b803cb224bfa1a3212d184..9ac445bef4bf31254101d921f504c2cd1af38aae 100644
+--- a/dsp/ptechDsp/Lex/Lex32/Lex32.c
++++ b/dsp/ptechDsp/Lex/Lex32/Lex32.c
+@@ -70 +70 @@ void main(int argc, char *argv[])
+-DSP_FUNC_DEF int DSPS_LEX_INIT(float *fp_params, float *fp_memory, long l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
++DSP_FUNC_DEF int DSPS_LEX_INIT(float *fp_params, float *fp_memory, dfx_dsp_word l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
+@@ -252 +252,18 @@ DSP_FUNC_DEF int DSPS_LEX_INIT(float *fp_params, float *fp_memory, long l_memsiz
+-DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
++/* Wrap each offset before forming a pointer into the circular buffer. */
++static inline void lexAdvance(struct dspLexStructType *s, dfx_dsp_uword frames)
++{
++	dfx_dsp_uword index = (dfx_dsp_uword)(s->ptr - s->MasterStart) + frames;
++	if (index >= s->MasterLen)
++		index -= s->MasterLen;
++	s->ptr = s->MasterStart + index;
++}
++
++static inline float *lexTap(const struct dspLexStructType *s, dfx_dsp_uword delay)
++{
++	dfx_dsp_uword index = (dfx_dsp_uword)(s->ptr - s->MasterStart);
++	if (delay > index)
++		index += s->MasterLen;
++	return s->MasterStart + (index - delay);
++}
++
++DSP_FUNC_DEF void DSPS_LEX_PROCESS(dfx_dsp_word *lp_data, int l_length,
+@@ -283,2 +300,2 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-	long *read_in_buf;
+-	long *read_out_buf;
++	dfx_dsp_word *read_in_buf;
++	dfx_dsp_word *read_out_buf;
+@@ -333,6 +350,2 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->pre_dly_len_l + 1;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
+-			rp_MACRO = (float *)(s->ptr - s->pre_delay );
+-			if((long)rp_MACRO < (long)s->MasterStart)
+-				rp_MACRO += s->MasterLen;
++			lexAdvance(s, s->pre_dly_len_l + 1);
++			rp_MACRO = lexTap(s, s->pre_delay);
+@@ -356,3 +369 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->lat1_dly_len_l;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->lat1_dly_len_l);
+@@ -367,3 +378 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->lat2_dly_len_l;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->lat2_dly_len_l);
+@@ -378,3 +387 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->lat3_dly_len_l;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->lat3_dly_len_l);
+@@ -389,3 +396 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->lat4_dly_len_l;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->lat4_dly_len_l);
+@@ -442,6 +447,2 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->lat5_dly_maxlen_l;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
+-			tmp_ptr = s->ptr - idly;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			lexAdvance(s, s->lat5_dly_maxlen_l);
++			tmp_ptr = lexTap(s, idly);
+@@ -453,3 +454 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - idly;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, idly);
+@@ -471,3 +470 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->D1_tap4;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->D1_tap4);
+@@ -477,3 +474 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D1_tap1;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D1_tap1);
+@@ -481,3 +476 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D1_tap2;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D1_tap2);
+@@ -485,3 +478 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D1_tap3;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D1_tap3);
+@@ -503,3 +494 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->lat6_dly_len_l;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->lat6_dly_len_l);
+@@ -511,3 +500 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->lat6_tap1;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->lat6_tap1);
+@@ -515,3 +502 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->lat6_tap2;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->lat6_tap2);
+@@ -526,3 +511 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->D2_tap3;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->D2_tap3);
+@@ -532,3 +515 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D2_tap1;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D2_tap1);
+@@ -536,3 +517 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D2_tap2;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D2_tap2);
+@@ -565,6 +544,2 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->lat7_dly_maxlen_l;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
+-			tmp_ptr = s->ptr - idly;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			lexAdvance(s, s->lat7_dly_maxlen_l);
++			tmp_ptr = lexTap(s, idly);
+@@ -575,3 +550 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - idly;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, idly);
+@@ -593,3 +566 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += (long)s->D3_tap4;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->D3_tap4);
+@@ -599,3 +570 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D3_tap1;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D3_tap1);
+@@ -603,3 +572 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D3_tap2;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D3_tap2);
+@@ -607,3 +574 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D3_tap3;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D3_tap3);
+@@ -625,3 +590 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += s->lat8_dly_len_l;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->lat8_dly_len_l);
+@@ -633,3 +596 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->lat8_tap1;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->lat8_tap1);
+@@ -637,3 +598 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->lat8_tap2;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->lat8_tap2);
+@@ -648,3 +607 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			s->ptr += (long)s->D4_tap3;
+-			if(s->ptr > s->MasterEnd)
+-				s->ptr -= s->MasterLen;
++			lexAdvance(s, s->D4_tap3);
+@@ -654,3 +611 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D4_tap1;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D4_tap1);
+@@ -658,3 +613 @@ DSP_FUNC_DEF void DSPS_LEX_PROCESS(long *lp_data, int l_length,
+-			tmp_ptr = s->ptr - s->D4_tap2;
+-			if( (long)tmp_ptr < (long)s->MasterStart )
+-				tmp_ptr += s->MasterLen;
++			tmp_ptr = lexTap(s, s->D4_tap2);
+diff --git a/dsp/ptechDsp/Maximizer/Maxi32/Maxi32.c b/dsp/ptechDsp/Maximizer/Maxi32/Maxi32.c
+index 6a319e7311662e31643ab1e84c9f3b282dc3a280..2bc3a2dd2df0c82af6bcf3bd2f1c38aed2a2bc18 100644
+--- a/dsp/ptechDsp/Maximizer/Maxi32/Maxi32.c
++++ b/dsp/ptechDsp/Maximizer/Maxi32/Maxi32.c
+@@ -72 +72 @@ void main(int argc, char *argv[])
+-DSP_FUNC_DEF int DSPS_MAXI_INIT(float *fp_params, float *fp_memory, long l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
++DSP_FUNC_DEF int DSPS_MAXI_INIT(float *fp_params, float *fp_memory, dfx_dsp_word l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
+@@ -188 +188 @@ DSP_FUNC_DEF int DSPS_MAXI_INIT(float *fp_params, float *fp_memory, long l_memsi
+-DSP_FUNC_DEF void DSPS_MAXI_PROCESS(long *lp_data, int l_length,
++DSP_FUNC_DEF void DSPS_MAXI_PROCESS(dfx_dsp_word *lp_data, int l_length,
+@@ -220,2 +220,2 @@ DSP_FUNC_DEF void DSPS_MAXI_PROCESS(long *lp_data, int l_length,
+-	long *read_in_buf;
+-	long *read_out_buf;
++	dfx_dsp_word *read_in_buf;
++	dfx_dsp_word *read_out_buf;
+@@ -485 +485 @@ DSP_FUNC_DEF void DSPS_MAXI_PROCESS(long *lp_data, int l_length,
+-			static unsigned long seed = MAXIMIZE_NOISE_SEED;
++			static dfx_dsp_uword seed = MAXIMIZE_NOISE_SEED;
+diff --git a/dsp/ptechDsp/Play/Play32/Play32.c b/dsp/ptechDsp/Play/Play32/Play32.c
+index 6e26a44b5b760028c77b626897497a7557aecb85..f45f91d1c23cf3563b7b4025cf21246a5201883b 100644
+--- a/dsp/ptechDsp/Play/Play32/Play32.c
++++ b/dsp/ptechDsp/Play/Play32/Play32.c
+@@ -97 +97 @@ void main(int argc, char *argv[])
+-DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
++DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, dfx_dsp_word l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
+@@ -102 +102 @@ DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsi
+-	long stereo_mode;
++	dfx_dsp_word stereo_mode;
+@@ -112 +112 @@ DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsi
+-		stereo_mode = ((long *)(fp_params))[DSP_PLAY_STEREO_MODE_INDEX];
++		stereo_mode = ((dfx_dsp_word *)(fp_params))[DSP_PLAY_STEREO_MODE_INDEX];
+@@ -263 +263 @@ DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsi
+-		((long *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
++		((dfx_dsp_word *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
+@@ -292 +292 @@ DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsi
+-		((long *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
++		((dfx_dsp_word *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
+@@ -334 +334 @@ DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsi
+-		((long *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
++		((dfx_dsp_word *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
+@@ -374 +374 @@ DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsi
+-		((long *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
++		((dfx_dsp_word *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
+@@ -404 +404 @@ DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsi
+-		((long *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
++		((dfx_dsp_word *)(params))[DSP_PLAY_STEREO_MODE_INDEX] = stereo_mode;
+@@ -423 +423 @@ DSP_FUNC_DEF int DSPS_PLAY_INIT(float *fp_params, float *fp_memory, long l_memsi
+-DSP_FUNC_DEF void DSPS_PLAY_PROCESS(long *lp_data, int l_length,
++DSP_FUNC_DEF void DSPS_PLAY_PROCESS(dfx_dsp_word *lp_data, int l_length,
+@@ -457,2 +457,2 @@ DSP_FUNC_DEF void DSPS_PLAY_PROCESS(long *lp_data, int l_length,
+-			long *read_in_buf;
+-			long *read_out_buf;
++			dfx_dsp_word *read_in_buf;
++			dfx_dsp_word *read_out_buf;
+@@ -710,2 +710,2 @@ DSP_FUNC_DEF void DSPS_PLAY_PROCESS(long *lp_data, int l_length,
+-			long *read_in_buf;
+-			long *read_out_buf;
++			dfx_dsp_word *read_in_buf;
++			dfx_dsp_word *read_out_buf;
+@@ -777,2 +777,2 @@ DSP_FUNC_DEF void DSPS_PLAY_PROCESS(long *lp_data, int l_length,
+-			long *read_in_buf;
+-			long *read_out_buf;
++			dfx_dsp_word *read_in_buf;
++			dfx_dsp_word *read_out_buf;
+diff --git a/dsp/ptutil/include/c_dsps.h b/dsp/ptutil/include/c_dsps.h
+index 39d6f8f3fbce5a88cd53f35b48770dc9ab352878..6752b30705acdd5aacd7ccd25622dd4e3d10e7fd 100644
+--- a/dsp/ptutil/include/c_dsps.h
++++ b/dsp/ptutil/include/c_dsps.h
+@@ -140 +140 @@ DSP_FUNC_DEF void dspsDly7Process32(long *, int, float *, float *, float *, stru
+-DSP_FUNC_DEF int dspsDly8Init(float *, float *, long, float *, int, float);
++DSP_FUNC_DEF int dspsDly8Init(float *, float *, dfx_dsp_word, float *, int, float);
+@@ -142 +142 @@ DSP_FUNC_DEF void dspsDly8Process(long *, int, float *, float *, float *, struct
+-DSP_FUNC_DEF void dspsDly8Process32(long *, int, float *, float *, float *, struct hardwareMeterValType *, int);
++DSP_FUNC_DEF void dspsDly8Process32(dfx_dsp_word *, int, float *, float *, float *, struct hardwareMeterValType *, int);
+@@ -236 +236 @@ DSP_FUNC_DEF void dspsAuralProcess32(dfx_dsp_word *, int, float *, float *, floa
+-DSP_FUNC_DEF int dspsMaximizerInit(float *, float *, long, float *, int, float);
++DSP_FUNC_DEF int dspsMaximizerInit(float *, float *, dfx_dsp_word, float *, int, float);
+@@ -238 +238 @@ DSP_FUNC_DEF void dspsMaximizerProcess(long *, int, float *, float *, float *, s
+-DSP_FUNC_DEF void dspsMaximizerProcess32(long *, int, float *, float *, float *, struct hardwareMeterValType *, int);
++DSP_FUNC_DEF void dspsMaximizerProcess32(dfx_dsp_word *, int, float *, float *, float *, struct hardwareMeterValType *, int);
+@@ -241 +241 @@ DSP_FUNC_DEF void dspsMaximizerProcess32(long *, int, float *, float *, float *,
+-DSP_FUNC_DEF int dspsLexReverbInit(float *, float *, long, float *, int, float);
++DSP_FUNC_DEF int dspsLexReverbInit(float *, float *, dfx_dsp_word, float *, int, float);
+@@ -243 +243 @@ DSP_FUNC_DEF void dspsLexReverbProcess(long *, int, float *, float *, float *, s
+-DSP_FUNC_DEF void dspsLexReverbProcess32(long *, int, float *, float *, float *, struct hardwareMeterValType *, int);
++DSP_FUNC_DEF void dspsLexReverbProcess32(dfx_dsp_word *, int, float *, float *, float *, struct hardwareMeterValType *, int);
+@@ -251 +251 @@ DSP_FUNC_DEF void dspsApitProcess32(long *, int, float *, float *, float *, stru
+-DSP_FUNC_DEF int dspsPlayInit(float *, float *, long, float *, int, float);
++DSP_FUNC_DEF int dspsPlayInit(float *, float *, dfx_dsp_word, float *, int, float);
+@@ -253 +253 @@ DSP_FUNC_DEF void dspsPlayProcess(long *, int, float *, float *, float *, struct
+-DSP_FUNC_DEF void dspsPlayProcess32(long *, int, float *, float *, float *, struct hardwareMeterValType *, int);
++DSP_FUNC_DEF void dspsPlayProcess32(dfx_dsp_word *, int, float *, float *, float *, struct hardwareMeterValType *, int);
+diff --git a/dsp/ptutil/include/c_lex.h b/dsp/ptutil/include/c_lex.h
+index 2343b873eb28198dd28dae295344b12993e8a955..1a050320714a0f4d2a7c2f055fa7ff0bdd462baa 100644
+--- a/dsp/ptutil/include/c_lex.h
++++ b/dsp/ptutil/include/c_lex.h
+@@ -106,3 +106,3 @@ struct dspLexStructType
+-	long pc_to_dsp_flags;
+-	long dsp_to_pc_flags;
+-	long dsp_number_of_elements;
++	dfx_dsp_word pc_to_dsp_flags;
++	dfx_dsp_word dsp_to_pc_flags;
++	dfx_dsp_word dsp_number_of_elements;
+@@ -110 +110 @@ struct dspLexStructType
+-	long stereo_in_flag;
++	dfx_dsp_word stereo_in_flag;
+@@ -112,4 +112,4 @@ struct dspLexStructType
+-	long unassigned6;
+-	long unassigned7;
+-	long unassigned8;
+-	long unassigned9;
++	dfx_dsp_word unassigned6;
++	dfx_dsp_word unassigned7;
++	dfx_dsp_word unassigned8;
++	dfx_dsp_word unassigned9;
+@@ -119,7 +119,7 @@ struct dspLexStructType
+-	long dsp_dma_in_transfer;
+-	long unassigned14;
+-	long unassigned15;
+-	long unassigned16;
+-	long unassigned17;
+-	long unassigned18;
+-	long unassigned19;
++	dfx_dsp_word dsp_dma_in_transfer;
++	dfx_dsp_word unassigned14;
++	dfx_dsp_word unassigned15;
++	dfx_dsp_word unassigned16;
++	dfx_dsp_word unassigned17;
++	dfx_dsp_word unassigned18;
++	dfx_dsp_word unassigned19;
+@@ -141 +141 @@ struct dspLexStructType
+-	unsigned long pre_delay;
++	dfx_dsp_uword pre_delay;
+@@ -152 +152 @@ struct dspLexStructType
+-	unsigned long MasterLen;
++	dfx_dsp_uword MasterLen;
+@@ -156 +156 @@ struct dspLexStructType
+-	unsigned long pre_dly_len_l;
++	dfx_dsp_uword pre_dly_len_l;
+@@ -158 +158 @@ struct dspLexStructType
+-	unsigned long lat1_dly_len_l;
++	dfx_dsp_uword lat1_dly_len_l;
+@@ -160 +160 @@ struct dspLexStructType
+-	unsigned long lat2_dly_len_l;
++	dfx_dsp_uword lat2_dly_len_l;
+@@ -162 +162 @@ struct dspLexStructType
+-	unsigned long lat3_dly_len_l;
++	dfx_dsp_uword lat3_dly_len_l;
+@@ -164 +164 @@ struct dspLexStructType
+-	unsigned long lat4_dly_len_l;
++	dfx_dsp_uword lat4_dly_len_l;
+@@ -167 +167 @@ struct dspLexStructType
+-	unsigned long lat5_dly_maxlen_l;
++	dfx_dsp_uword lat5_dly_maxlen_l;
+@@ -169,4 +169,4 @@ struct dspLexStructType
+-	unsigned long D1_tap1;
+-	unsigned long D1_tap2;
+-	unsigned long D1_tap3;
+-	unsigned long D1_tap4;
++	dfx_dsp_uword D1_tap1;
++	dfx_dsp_uword D1_tap2;
++	dfx_dsp_uword D1_tap3;
++	dfx_dsp_uword D1_tap4;
+@@ -174,3 +174,3 @@ struct dspLexStructType
+-	unsigned long lat6_tap1;
+-	unsigned long lat6_tap2;
+-	unsigned long lat6_dly_len_l;
++	dfx_dsp_uword lat6_tap1;
++	dfx_dsp_uword lat6_tap2;
++	dfx_dsp_uword lat6_dly_len_l;
+@@ -179,3 +179,3 @@ struct dspLexStructType
+-	unsigned long D2_tap1;
+-	unsigned long D2_tap2;
+-	unsigned long D2_tap3;
++	dfx_dsp_uword D2_tap1;
++	dfx_dsp_uword D2_tap2;
++	dfx_dsp_uword D2_tap3;
+@@ -184 +184 @@ struct dspLexStructType
+-	unsigned long lat7_dly_maxlen_l;
++	dfx_dsp_uword lat7_dly_maxlen_l;
+@@ -186,4 +186,4 @@ struct dspLexStructType
+-	unsigned long D3_tap1;
+-	unsigned long D3_tap2;
+-	unsigned long D3_tap3;
+-	unsigned long D3_tap4;
++	dfx_dsp_uword D3_tap1;
++	dfx_dsp_uword D3_tap2;
++	dfx_dsp_uword D3_tap3;
++	dfx_dsp_uword D3_tap4;
+@@ -191,3 +191,3 @@ struct dspLexStructType
+-	unsigned long lat8_tap1;
+-	unsigned long lat8_tap2;
+-	unsigned long lat8_dly_len_l;
++	dfx_dsp_uword lat8_tap1;
++	dfx_dsp_uword lat8_tap2;
++	dfx_dsp_uword lat8_dly_len_l;
+@@ -196,3 +196,3 @@ struct dspLexStructType
+-	unsigned long D4_tap1;
+-	unsigned long D4_tap2;
+-	unsigned long D4_tap3;
++	dfx_dsp_uword D4_tap1;
++	dfx_dsp_uword D4_tap2;
++	dfx_dsp_uword D4_tap3;
+diff --git a/dsp/ptutil/include/c_max.h b/dsp/ptutil/include/c_max.h
+index a8130ae0e73a9884314e2a9dc41250ac1881b9a7..86df179aef4b6d1bfb1f09f8fd3f668c1a8a4ad7 100644
+--- a/dsp/ptutil/include/c_max.h
++++ b/dsp/ptutil/include/c_max.h
+@@ -64,3 +64,3 @@ struct dspMaxiStructType
+-	long pc_to_dsp_flags;
+-	long dsp_to_pc_flags;
+-	long dsp_number_of_elements;
++	dfx_dsp_word pc_to_dsp_flags;
++	dfx_dsp_word dsp_to_pc_flags;
++	dfx_dsp_word dsp_number_of_elements;
+@@ -68,6 +68,6 @@ struct dspMaxiStructType
+-	long stereo_in_flag;
+-	long dsp_mute_in_flag;
+-	long unassigned6;
+-	long unassigned7;
+-	long unassigned8;
+-	long unassigned9;
++	dfx_dsp_word stereo_in_flag;
++	dfx_dsp_word dsp_mute_in_flag;
++	dfx_dsp_word unassigned6;
++	dfx_dsp_word unassigned7;
++	dfx_dsp_word unassigned8;
++	dfx_dsp_word unassigned9;
+@@ -77,7 +77,7 @@ struct dspMaxiStructType
+-	long dsp_dma_in_transfer;
+-	long unassigned14;
+-	long unassigned15;
+-	long unassigned16;
+-	long unassigned17;
+-	long unassigned18;
+-	long unassigned19;
++	dfx_dsp_word dsp_dma_in_transfer;
++	dfx_dsp_word unassigned14;
++	dfx_dsp_word unassigned15;
++	dfx_dsp_word unassigned16;
++	dfx_dsp_word unassigned17;
++	dfx_dsp_word unassigned18;
++	dfx_dsp_word unassigned19;
+@@ -93,2 +93,2 @@ struct dspMaxiStructType
+-	long num_quant_bits;
+-	long dither_type;
++	dfx_dsp_word num_quant_bits;
++	dfx_dsp_word dither_type;
+diff --git a/dsp/ptutil/include/c_play.h b/dsp/ptutil/include/c_play.h
+index 351ebd97495d1ed06625d4ab4c9976dac7a0c831..1349fcb2828f960db2b1794750c4ec9c2090e5ee 100644
+--- a/dsp/ptutil/include/c_play.h
++++ b/dsp/ptutil/include/c_play.h
+@@ -217,3 +217,3 @@ struct dspPlayStructType
+-	long pc_to_dsp_flags;
+-	long dsp_to_pc_flags;
+-	long dsp_number_of_elements;
++	dfx_dsp_word pc_to_dsp_flags;
++	dfx_dsp_word dsp_to_pc_flags;
++	dfx_dsp_word dsp_number_of_elements;
+@@ -221,6 +221,6 @@ struct dspPlayStructType
+-	long stereo_in_flag;
+-	long dsp_mute_in_flag;
+-	long unassigned6;
+-	long unassigned7;
+-	long unassigned8;
+-	long unassigned9;
++	dfx_dsp_word stereo_in_flag;
++	dfx_dsp_word dsp_mute_in_flag;
++	dfx_dsp_word unassigned6;
++	dfx_dsp_word unassigned7;
++	dfx_dsp_word unassigned8;
++	dfx_dsp_word unassigned9;
+@@ -230,23 +230,23 @@ struct dspPlayStructType
+-	long dsp_dma_in_transfer;
+-	long unassigned14;
+-	long unassigned15;
+-	long unassigned16;
+-	long unassigned17;
+-	long unassigned18;
+-	long unassigned19;
+-	long unassigned20; 
+-	long unassigned21;
+-	long unassigned22;
+-	long unassigned23;
+-	long unassigned24;
+-	long unassigned25;
+-	long unassigned26;
+-	long unassigned27;
+-	long unassigned28;
+-	long unassigned29;
+-	long unassigned30;
+-	long unassigned31;
+-	long unassigned32;
+-	long unassigned33; /* End of currently assigned Aural Activator parameters/states */
+-	long unassigned34; /* Room for 2 more if needed */
+-	long unassigned35;
++	dfx_dsp_word dsp_dma_in_transfer;
++	dfx_dsp_word unassigned14;
++	dfx_dsp_word unassigned15;
++	dfx_dsp_word unassigned16;
++	dfx_dsp_word unassigned17;
++	dfx_dsp_word unassigned18;
++	dfx_dsp_word unassigned19;
++	dfx_dsp_word unassigned20;
++	dfx_dsp_word unassigned21;
++	dfx_dsp_word unassigned22;
++	dfx_dsp_word unassigned23;
++	dfx_dsp_word unassigned24;
++	dfx_dsp_word unassigned25;
++	dfx_dsp_word unassigned26;
++	dfx_dsp_word unassigned27;
++	dfx_dsp_word unassigned28;
++	dfx_dsp_word unassigned29;
++	dfx_dsp_word unassigned30;
++	dfx_dsp_word unassigned31;
++	dfx_dsp_word unassigned32;
++	dfx_dsp_word unassigned33; /* End of currently assigned Aural Activator parameters/states */
++	dfx_dsp_word unassigned34; /* Room for 2 more if needed */
++	dfx_dsp_word unassigned35;
+@@ -258,7 +258,7 @@ struct dspPlayStructType
+-	long bypass_on;
+-	long activator_on;
+-	long ambience_on;
+-	long widener_on;
+-	long bassboost_on;
+-	long headphone_on;
+-	long reset_demo_count;
++	dfx_dsp_word bypass_on;
++	dfx_dsp_word activator_on;
++	dfx_dsp_word ambience_on;
++	dfx_dsp_word widener_on;
++	dfx_dsp_word bassboost_on;
++	dfx_dsp_word headphone_on;
++	dfx_dsp_word reset_demo_count;
+@@ -293,3 +293,3 @@ struct dspPlayStructType
+-	unsigned long vocal_elim_val;
+-	long vocal_elim_on;
+-	long vocal_mode;
++	dfx_dsp_uword vocal_elim_val;
++	dfx_dsp_word vocal_elim_on;
++	dfx_dsp_word vocal_mode;
+@@ -298,6 +298,6 @@ struct dspPlayStructType
+-	long bypass_mode;
+-	unsigned long sample_count;
+-	unsigned long max_sample_count_process;
+-	unsigned long max_sample_count_demo;
+-	unsigned long last_vocal_val;
+-	long last_mode;
++	dfx_dsp_word bypass_mode;
++	dfx_dsp_uword sample_count;
++	dfx_dsp_uword max_sample_count_process;
++	dfx_dsp_uword max_sample_count_demo;
++	dfx_dsp_uword last_vocal_val;
++	dfx_dsp_word last_mode;
+@@ -344,2 +344,2 @@ struct dspPlayStructType
+-	unsigned long head_delay;
+-	unsigned long delay_line_index;
++	dfx_dsp_uword head_delay;
++	dfx_dsp_uword delay_line_index;
+diff --git a/dsp/ptutil/include/kernoise.h b/dsp/ptutil/include/kernoise.h
+index 8fcf4dba03b068294a0fb5386a37ecd2081e3f7a..3bb8e8d33491a5e925aa4ee0526e5cebbab1ccfb 100644
+--- a/dsp/ptutil/include/kernoise.h
++++ b/dsp/ptutil/include/kernoise.h
+@@ -42,0 +43,20 @@
++#if defined(__linux__)
++/* The MSVC unsigned-long expression wraps to 32 bits before the remainder. */
++static inline dfx_dsp_uword dfxNoiseNext(dfx_dsp_uword seed)
++{
++	dfx_dsp_uword wrapped = UINT32_C(3141592621) * seed + UINT32_C(2718282829);
++	return wrapped % UINT32_C(4294967291);
++}
++
++static inline dfx_dsp_word dfxNoiseSigned(dfx_dsp_uword bits)
++{
++	return bits <= INT32_MAX ? (dfx_dsp_word)bits
++		: INT32_MIN + (dfx_dsp_word)(bits - UINT32_C(2147483648));
++}
++#define KERNOISE_NEXT(seed) dfxNoiseNext(seed)
++#define KERNOISE_SIGNED(seed) dfxNoiseSigned(seed)
++#else
++#define KERNOISE_NEXT(seed) ((3141592621L * (seed) + 2718282829L) % 4294967291L)
++#define KERNOISE_SIGNED(seed) (*(long *)&(seed))
++#endif
++
+@@ -50,2 +70,2 @@
+-	ul_seed = (3141592621L * ul_seed + 2718282829L) % 4294967291L;\
+-	r_output = (realtype)*(long *)&ul_seed * ((realtype)r_PeakVal * (realtype)1.0/(realtype)2147483648L);\
++	ul_seed = KERNOISE_NEXT(ul_seed);\
++	r_output = (realtype)KERNOISE_SIGNED(ul_seed) * ((realtype)r_PeakVal * (realtype)1.0/(realtype)2147483648L);\
+@@ -61,4 +81,4 @@
+-	ul_seed = (3141592621L * ul_seed + 2718282829L) % 4294967291L;\
+-	r_output = (realtype)*(long *)&ul_seed * ((realtype)r_PeakVal * (realtype)0.5/(realtype)2147483648L);\
+-	ul_seed = (3141592621L * ul_seed + 2718282829L) % 4294967291L;\
+-	r_output += (realtype)*(long *)&ul_seed * ((realtype)r_PeakVal * (realtype)0.5/(realtype)2147483648L);\
++	ul_seed = KERNOISE_NEXT(ul_seed);\
++	r_output = (realtype)KERNOISE_SIGNED(ul_seed) * ((realtype)r_PeakVal * (realtype)0.5/(realtype)2147483648L);\
++	ul_seed = KERNOISE_NEXT(ul_seed);\
++	r_output += (realtype)KERNOISE_SIGNED(ul_seed) * ((realtype)r_PeakVal * (realtype)0.5/(realtype)2147483648L);\
+diff --git a/dsp/ptutil/include/pt_defs.h b/dsp/ptutil/include/pt_defs.h
+index ed2878421ac3194dc8d0ea4cb8d2ac6f35f1565a..c37e0a1c149e3c692414fc7aa20c4eb336219f84 100644
+--- a/dsp/ptutil/include/pt_defs.h
++++ b/dsp/ptutil/include/pt_defs.h
+@@ -45,0 +46 @@ typedef int32_t dfx_dsp_word;
++typedef uint32_t dfx_dsp_uword;
+@@ -47,0 +49 @@ typedef long dfx_dsp_word;
++typedef unsigned long dfx_dsp_uword;

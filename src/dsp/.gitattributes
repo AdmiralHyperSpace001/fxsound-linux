@@ -1,0 +1,2 @@
+# Patch removals must retain whitespace from the pinned upstream files.
+*.patch whitespace=-blank-at-eol

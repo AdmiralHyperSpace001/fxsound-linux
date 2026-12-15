@@ -2,7 +2,6 @@ name: Native DSP kernels
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - ".github/workflows/native-dsp.yml"
       - "src/dsp/**"
@@ -42,3 +41,36 @@ jobs:
             "-DFXSOUND_SOURCE=$RUNNER_TEMP/fxsound-upstream"
           cmake --build build/dsp --parallel
           ctest --test-dir build/dsp --output-on-failure
+
+  windows-kernel-reference:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Fetch unpatched FxSound source
+        shell: pwsh
+        run: |
+          $upstream = Join-Path $env:RUNNER_TEMP "fxsound-upstream"
+          $revision = (Get-Content src/dsp/upstream-revision.txt -Raw).Trim()
+          if ($revision -notmatch '^[a-f0-9]{40}$') { throw "Invalid upstream revision" }
+          git init $upstream
+          git -C $upstream fetch --depth=1 https://github.com/fxsound2/fxsound-app.git $revision
+          git -C $upstream checkout --detach FETCH_HEAD
+          "FXSOUND_UPSTREAM=$upstream" >> $env:GITHUB_ENV
+      - name: Build and test the original Windows kernels
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          set "includes=/I%FXSOUND_UPSTREAM%\dsp\ptutil\include"
+          set "defines=/DNDEBUG /DPT_NON_MFC /DDSPSOFT_TARGET /DPT_DSP_BUILD=PT_DSP_DFX"
+          set "kernels=%FXSOUND_UPSTREAM%\dsp\ptechDsp"
+          cl /nologo /O2 /MT /fp:precise /c %defines% "%includes%" ^
+            "%kernels%\Aural\Aural032\Auralp32.c" "%kernels%\wide\Wide32\Wide32.c" ^
+            "%kernels%\Lex\Lex32\Lex32.c" "%kernels%\Maximizer\Maxi32\Maxi32.c" ^
+            "%kernels%\Dly32\Dly832\dly8p32.c" "%kernels%\Play\Play32\Play32.c" || exit /b 1
+          cl /nologo /std:c11 /O2 /MT /fp:precise %defines% "%includes%" ^
+            src\dsp\kernel_test.c Auralp32.obj Wide32.obj Lex32.obj Maxi32.obj dly8p32.obj Play32.obj ^
+            user32.lib /Fe:fxsound_dsp_kernel_test.exe || exit /b 1
+          fxsound_dsp_kernel_test.exe

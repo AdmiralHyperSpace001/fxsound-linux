@@ -10,8 +10,11 @@ if(NOT FXSOUND_SOURCE)
 endif()
 
 set(revision_file "${CMAKE_CURRENT_SOURCE_DIR}/upstream-revision.txt")
-set(abi_patch "${CMAKE_CURRENT_SOURCE_DIR}/linux-kernel-abi.patch")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${revision_file}" "${abi_patch}")
+set(abi_patches
+    "${CMAKE_CURRENT_SOURCE_DIR}/linux-kernel-abi.patch"
+    "${CMAKE_CURRENT_SOURCE_DIR}/playback-kernel-abi.patch"
+)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${revision_file}" ${abi_patches})
 file(STRINGS "${revision_file}" revision LIMIT_COUNT 1)
 
 set(staging "${CMAKE_CURRENT_BINARY_DIR}/upstream")
@@ -21,19 +24,27 @@ execute_process(
     COMMAND "${GIT_EXECUTABLE}" -C "${FXSOUND_SOURCE}" archive
             "--output=${archive}" "${revision}"
             dsp/ptutil/include dsp/ptechDsp/Aural/Aural032 dsp/ptechDsp/wide/Wide32
+            dsp/ptechDsp/Lex/Lex32 dsp/ptechDsp/Maximizer/Maxi32
+            dsp/ptechDsp/Dly32/Dly832 dsp/ptechDsp/Play/Play32
     COMMAND_ERROR_IS_FATAL ANY
 )
 file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${staging}")
-execute_process(
-    COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
-            "${GIT_EXECUTABLE}" apply --unidiff-zero "${abi_patch}"
-    WORKING_DIRECTORY "${staging}"
-    COMMAND_ERROR_IS_FATAL ANY
-)
+foreach(abi_patch IN LISTS abi_patches)
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
+                "${GIT_EXECUTABLE}" apply --unidiff-zero "${abi_patch}"
+        WORKING_DIRECTORY "${staging}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+endforeach()
 
 add_library(fxsound_dsp_kernels STATIC
     "${staging}/dsp/ptechDsp/Aural/Aural032/Auralp32.c"
     "${staging}/dsp/ptechDsp/wide/Wide32/Wide32.c"
+    "${staging}/dsp/ptechDsp/Lex/Lex32/Lex32.c"
+    "${staging}/dsp/ptechDsp/Maximizer/Maxi32/Maxi32.c"
+    "${staging}/dsp/ptechDsp/Dly32/Dly832/dly8p32.c"
+    "${staging}/dsp/ptechDsp/Play/Play32/Play32.c"
 )
 target_include_directories(fxsound_dsp_kernels PUBLIC "${staging}/dsp/ptutil/include")
 target_compile_features(fxsound_dsp_kernels PRIVATE c_std_11)
