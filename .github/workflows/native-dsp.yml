@@ -72,5 +72,5 @@ jobs:
             "%kernels%\Dly32\Dly832\dly8p32.c" "%kernels%\Play\Play32\Play32.c" || exit /b 1
           cl /nologo /std:c11 /O2 /MT /fp:precise %defines% "%includes%" ^
             src\dsp\kernel_test.c Auralp32.obj Wide32.obj Lex32.obj Maxi32.obj dly8p32.obj Play32.obj ^
-            /Fe:fxsound_dsp_kernel_test.exe || exit /b 1
+            user32.lib /Fe:fxsound_dsp_kernel_test.exe || exit /b 1
           fxsound_dsp_kernel_test.exe
