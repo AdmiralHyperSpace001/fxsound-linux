@@ -1,0 +1,44 @@
+name: Native DSP kernels
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/native-dsp.yml"
+      - "src/dsp/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/native-dsp.yml"
+      - "src/dsp/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-dsp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned FxSound source
+        run: |
+          upstream="$RUNNER_TEMP/fxsound-upstream"
+          revision="$(cat src/dsp/upstream-revision.txt)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          git init "$upstream"
+          git -C "$upstream" fetch --depth=1 https://github.com/fxsound2/fxsound-app.git "$revision"
+      - name: Build and test the original kernels
+        env:
+          CC: ${{ matrix.compiler }}
+        run: |
+          cmake -S src/dsp -B build/dsp -DCMAKE_BUILD_TYPE=Release \
+            "-DFXSOUND_SOURCE=$RUNNER_TEMP/fxsound-upstream"
+          cmake --build build/dsp --parallel
+          ctest --test-dir build/dsp --output-on-failure

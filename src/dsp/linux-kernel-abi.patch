@@ -1,0 +1,185 @@
+diff --git a/dsp/ptechDsp/Aural/Aural032/Auralp32.c b/dsp/ptechDsp/Aural/Aural032/Auralp32.c
+index d5b5f15508d0fcdceade98d594cc316add522693..7a9e2228fdb803471235e2d7872532cdcddb99f3 100644
+--- a/dsp/ptechDsp/Aural/Aural032/Auralp32.c
++++ b/dsp/ptechDsp/Aural/Aural032/Auralp32.c
+@@ -69 +69 @@ void main(int argc, char *argv[])
+-DSP_FUNC_DEF int DSPS_AURAL_INIT(float *fp_params, float *fp_memory, long l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
++DSP_FUNC_DEF int DSPS_AURAL_INIT(float *fp_params, float *fp_memory, dfx_dsp_word l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
+@@ -165 +165 @@ DSP_FUNC_DEF int DSPS_AURAL_INIT(float *fp_params, float *fp_memory, long l_mems
+-DSP_FUNC_DEF void DSPS_AURAL_PROCESS(long *lp_data, int l_length,
++DSP_FUNC_DEF void DSPS_AURAL_PROCESS(dfx_dsp_word *lp_data, int l_length,
+@@ -198,2 +198,2 @@ DSP_FUNC_DEF void DSPS_AURAL_PROCESS(long *lp_data, int l_length,
+-	long *read_in_buf;
+-	long *read_out_buf;
++	dfx_dsp_word *read_in_buf;
++	dfx_dsp_word *read_out_buf;
+diff --git a/dsp/ptechDsp/wide/Wide32/Wide32.c b/dsp/ptechDsp/wide/Wide32/Wide32.c
+index 1319c458ae1260de014b854b0b420f219b644119..0a147c6f5131bfc53ef7ace4bc2a3dd9c3072650 100644
+--- a/dsp/ptechDsp/wide/Wide32/Wide32.c
++++ b/dsp/ptechDsp/wide/Wide32/Wide32.c
+@@ -71 +71 @@ void main(int argc, char *argv[])
+-DSP_FUNC_DEF int DSPS_WIDE_INIT(float *fp_params, float *fp_memory, long l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
++DSP_FUNC_DEF int DSPS_WIDE_INIT(float *fp_params, float *fp_memory, dfx_dsp_word l_memsize, float *fp_state, int i_init_flag, float r_samp_freq)
+@@ -166 +166 @@ DSP_FUNC_DEF int DSPS_WIDE_INIT(float *fp_params, float *fp_memory, long l_memsi
+-DSP_FUNC_DEF void DSPS_WIDE_PROCESS(long* lp_data, int l_length,
++DSP_FUNC_DEF void DSPS_WIDE_PROCESS(dfx_dsp_word* lp_data, int l_length,
+@@ -192,2 +192,2 @@ DSP_FUNC_DEF void DSPS_WIDE_PROCESS(long* lp_data, int l_length,
+-	long* read_in_buf;
+-	long* read_out_buf;
++	dfx_dsp_word* read_in_buf;
++	dfx_dsp_word* read_out_buf;
+diff --git a/dsp/ptutil/include/c_aural.h b/dsp/ptutil/include/c_aural.h
+index e6044ddd8c53aae23ac160bc88cd2fa48f19c184..8f9b93acc13f188338810a52bf1b28f9d81d81b5 100644
+--- a/dsp/ptutil/include/c_aural.h
++++ b/dsp/ptutil/include/c_aural.h
+@@ -26,3 +26,3 @@ struct dspAuralStructType
+-	long pc_to_dsp_flags;
+-	long dsp_to_pc_flags;
+-	long dsp_number_of_elements;
++	dfx_dsp_word pc_to_dsp_flags;
++	dfx_dsp_word dsp_to_pc_flags;
++	dfx_dsp_word dsp_number_of_elements;
+@@ -30,6 +30,6 @@ struct dspAuralStructType
+-	long stereo_in_flag;
+-	long dsp_mute_in_flag;
+-	long unassigned6;
+-	long unassigned7;
+-	long unassigned8;
+-	long unassigned9;
++	dfx_dsp_word stereo_in_flag;
++	dfx_dsp_word dsp_mute_in_flag;
++	dfx_dsp_word unassigned6;
++	dfx_dsp_word unassigned7;
++	dfx_dsp_word unassigned8;
++	dfx_dsp_word unassigned9;
+@@ -39,7 +39,7 @@ struct dspAuralStructType
+-	long dsp_dma_in_transfer;
+-	long unassigned14;
+-	long unassigned15;
+-	long unassigned16;
+-	long unassigned17;
+-	long unassigned18;
+-	long unassigned19;
++	dfx_dsp_word dsp_dma_in_transfer;
++	dfx_dsp_word unassigned14;
++	dfx_dsp_word unassigned15;
++	dfx_dsp_word unassigned16;
++	dfx_dsp_word unassigned17;
++	dfx_dsp_word unassigned18;
++	dfx_dsp_word unassigned19;
+diff --git a/dsp/ptutil/include/c_dsps.h b/dsp/ptutil/include/c_dsps.h
+index ede162ef78b5af42d3a50a202b10145ae69b7a50..39d6f8f3fbce5a88cd53f35b48770dc9ab352878 100644
+--- a/dsp/ptutil/include/c_dsps.h
++++ b/dsp/ptutil/include/c_dsps.h
+@@ -231 +231 @@ DSP_FUNC_DEF void dspsPan2Process32(long *, int, float *, float *, float *, stru
+-DSP_FUNC_DEF int dspsAuralInit(float *, float *, long, float *, int, float);
++DSP_FUNC_DEF int dspsAuralInit(float *, float *, dfx_dsp_word, float *, int, float);
+@@ -233 +233 @@ DSP_FUNC_DEF void dspsAuralProcess(long *, int, float *, float *, float *, struc
+-DSP_FUNC_DEF void dspsAuralProcess32(long *, int, float *, float *, float *, struct hardwareMeterValType *, int);
++DSP_FUNC_DEF void dspsAuralProcess32(dfx_dsp_word *, int, float *, float *, float *, struct hardwareMeterValType *, int);
+@@ -261 +261 @@ DSP_FUNC_DEF void dspsCompProcess32(long *, int, float *, float *, float *, stru
+-DSP_FUNC_DEF int dspsWideInit(float *, float *, long, float *, int, float);
++DSP_FUNC_DEF int dspsWideInit(float *, float *, dfx_dsp_word, float *, int, float);
+@@ -263 +263 @@ DSP_FUNC_DEF void dspsWideProcess(long *, int, float *, float *, float *, struct
+-DSP_FUNC_DEF void dspsWideProcess32(long *, int, float *, float *, float *, struct hardwareMeterValType *, int);
++DSP_FUNC_DEF void dspsWideProcess32(dfx_dsp_word *, int, float *, float *, float *, struct hardwareMeterValType *, int);
+diff --git a/dsp/ptutil/include/c_wid.h b/dsp/ptutil/include/c_wid.h
+index 334201685b3405a3f684461e2775f991e73f53fc..7e245c690965f622694be3acfc173f4172fc6514 100644
+--- a/dsp/ptutil/include/c_wid.h
++++ b/dsp/ptutil/include/c_wid.h
+@@ -65,3 +65,3 @@ struct dspWideStructType
+-	long pc_to_dsp_flags;
+-	long dsp_to_pc_flags;
+-	long dsp_number_of_elements;
++	dfx_dsp_word pc_to_dsp_flags;
++	dfx_dsp_word dsp_to_pc_flags;
++	dfx_dsp_word dsp_number_of_elements;
+@@ -69,6 +69,6 @@ struct dspWideStructType
+-	long stereo_in_flag;
+-	long dsp_mute_in_flag;
+-	long unassigned6;
+-	long unassigned7;
+-	long unassigned8;
+-	long unassigned9;
++	dfx_dsp_word stereo_in_flag;
++	dfx_dsp_word dsp_mute_in_flag;
++	dfx_dsp_word unassigned6;
++	dfx_dsp_word unassigned7;
++	dfx_dsp_word unassigned8;
++	dfx_dsp_word unassigned9;
+@@ -78,7 +78,7 @@ struct dspWideStructType
+-	long dsp_dma_in_transfer;
+-	long unassigned14;
+-	long unassigned15;
+-	long unassigned16;
+-	long unassigned17;
+-	long unassigned18;
+-	long unassigned19;
++	dfx_dsp_word dsp_dma_in_transfer;
++	dfx_dsp_word unassigned14;
++	dfx_dsp_word unassigned15;
++	dfx_dsp_word unassigned16;
++	dfx_dsp_word unassigned17;
++	dfx_dsp_word unassigned18;
++	dfx_dsp_word unassigned19;
+@@ -92,2 +92,2 @@ struct dspWideStructType
+-	long dispersion_l;
+-	long dispersion_r;
++	dfx_dsp_word dispersion_l;
++	dfx_dsp_word dispersion_r;
+@@ -95 +95 @@ struct dspWideStructType
+-	long center_depth;
++	dfx_dsp_word center_depth;
+@@ -99 +99 @@ struct dspWideStructType
+-	long bypass_flag;
++	dfx_dsp_word bypass_flag;
+diff --git a/dsp/ptutil/include/codedefs.h b/dsp/ptutil/include/codedefs.h
+index 64ddb4119120d6f92e5736c3f2fb7a4a7a40e960..314b0569b431d5b55353480d511986ebeb95124c 100644
+--- a/dsp/ptutil/include/codedefs.h
++++ b/dsp/ptutil/include/codedefs.h
+@@ -35 +35 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-#ifndef __ANDROID__
++#if defined(_WIN32) && !defined(__ANDROID__)
+@@ -98 +98 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-#if defined( _DEBUG ) && !defined( __ANDROID__ )
++#if defined(_WIN32) && defined(_DEBUG) && !defined(__ANDROID__)
+@@ -121 +121 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-#elif !defined( __ANDROID__ ) //NOT DEBUG && WIN32
++#elif defined(_WIN32) && !defined(__ANDROID__)
+diff --git a/dsp/ptutil/include/dutio.h b/dsp/ptutil/include/dutio.h
+index 02b362887f5606ff8c51c9089496d723e19d8b5f..d2b3a408e439f661aa92322ce00392d31212f245 100644
+--- a/dsp/ptutil/include/dutio.h
++++ b/dsp/ptutil/include/dutio.h
+@@ -174 +174 @@ else\
+-if( *(volatile long *)(DSP_STEREO_IN_FLAG) )\
++if( *(volatile dfx_dsp_word *)(DSP_STEREO_IN_FLAG) )\
+@@ -416 +416 @@ else\
+-if( *(volatile long *)(DSP_STEREO_IN_FLAG) )\
++if( *(volatile dfx_dsp_word *)(DSP_STEREO_IN_FLAG) )\
+diff --git a/dsp/ptutil/include/pt_defs.h b/dsp/ptutil/include/pt_defs.h
+index 63f7135df08b4a5ffa886cb36c514c318506ad92..ed2878421ac3194dc8d0ea4cb8d2ac6f35f1565a 100644
+--- a/dsp/ptutil/include/pt_defs.h
++++ b/dsp/ptutil/include/pt_defs.h
+@@ -23 +23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-#ifndef __ANDROID__
++#if defined(_WIN32) && !defined(__ANDROID__)
+@@ -41,0 +42,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
++/* Matches the Windows 32-bit DSP parameter and meter words on LP64 hosts. */
++#if defined(__linux__)
++#include <stdint.h>
++typedef int32_t dfx_dsp_word;
++#else
++typedef long dfx_dsp_word;
++#endif
++
+@@ -46,5 +54,5 @@ struct hardwareMeterValType
+-	long left_in;
+-	long right_in;
+-	long left_out;
+-	long right_out;
+-	long dsp_status;
++	dfx_dsp_word left_in;
++	dfx_dsp_word right_in;
++	dfx_dsp_word left_out;
++	dfx_dsp_word right_out;
++	dfx_dsp_word dsp_status;
